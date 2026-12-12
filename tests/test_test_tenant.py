@@ -83,3 +83,30 @@ def test_every_test_person_has_a_valid_email_and_the_password_meets_the_policy()
     from app.security import check_password_strength
     assert check_password_strength(tt.PASSWORD) is None
     assert len({f for f, *_ in tt.PEOPLE}) == 15 and all(e.endswith(tt.DOMAIN) for e in map(tt.email_of, (f for f, *_ in tt.PEOPLE)))
+
+
+def test_a_product_and_its_client_can_be_registered_from_the_environment(db):
+    import json
+
+    from app import cli
+
+    spec = {"key": "employees", "name": "Employee Management", "initiate_url": "https://e.example.com/auth/login", "client_id": "employees-web",
+            "redirect_uri": "https://e.example.com/auth/callback", "logout_uri": "https://e.example.com/", "client_secret": "cs-1", "product_secret": "ps-1"}
+    assert cli.register_product_from_env(json.dumps(spec)) == "employees"
+    cli.register_product_from_env(json.dumps({k: v for k, v in spec.items() if k not in ("client_secret", "product_secret")}))  # again, without secrets: nothing is lost
+    db.expire_all()
+    p, c = db.get(m.Product, "employees"), db.get(m.OAuthClient, "employees-web")
+    assert p.active and p.initiate_url.endswith("/auth/login") and p.webhook_secret == "ps-1"
+    assert c.redirect_uris == ["https://e.example.com/auth/callback"] and c.post_logout_redirect_uris == ["https://e.example.com/"] and c.secret_hash
+    assert db.query(m.Product).count() == 1
+
+
+def test_registering_from_the_environment_refuses_an_incomplete_text(db):
+    import json
+
+    import pytest
+
+    from app import cli
+
+    with pytest.raises(ValueError):
+        cli.register_product_from_env(json.dumps({"key": "x", "name": "X"}))

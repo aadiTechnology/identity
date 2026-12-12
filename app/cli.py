@@ -135,6 +135,34 @@ def seed_demo(_):
     print("Demo data ready. Sign in as asha@demo.example.com (two companies), rahul@... (one product), meera@... (one product), nobody@... (none). Password:", DEMO_PASSWORD)
 
 
+def register_product_from_env(raw: str) -> str:
+    """Registers a product and its sign-in client from one JSON text (the REGISTER_PRODUCT_JSON variable), so a product can be added where there is no shell.
+    Idempotent. A secret is set only when the text carries one; an existing secret is left alone otherwise. No people, companies or subscriptions are created.
+    {"key": "employees", "name": "Employee Management", "description": "...", "initiate_url": "https://x/auth/login", "client_id": "employees-web",
+     "redirect_uri": "https://x/auth/callback", "logout_uri": "https://x/", "client_secret": "...", "product_secret": "..."}"""
+    import json
+
+    spec = json.loads(raw)
+    for k in ("key", "name", "initiate_url", "client_id", "redirect_uri"):
+        if not spec.get(k):
+            raise ValueError(f"REGISTER_PRODUCT_JSON needs {k}")
+    with SessionLocal() as db:
+        p = db.get(m.Product, spec["key"]) or m.Product(key=spec["key"], name=spec["name"])
+        p.name, p.description, p.initiate_url, p.active = spec["name"], spec.get("description", ""), spec["initiate_url"], True
+        if spec.get("product_secret"):
+            p.webhook_secret = spec["product_secret"]
+        db.merge(p)
+        c = db.get(m.OAuthClient, spec["client_id"]) or m.OAuthClient(client_id=spec["client_id"], product_key=spec["key"], name=spec["name"])
+        c.product_key, c.active = spec["key"], True
+        c.redirect_uris = [spec["redirect_uri"]]
+        c.post_logout_redirect_uris = [spec["logout_uri"]] if spec.get("logout_uri") else []
+        if spec.get("client_secret"):
+            c.secret_hash = hash_token(spec["client_secret"])
+        db.merge(c)
+        db.commit()
+    return spec["key"]
+
+
 def _register_tracker(url: str):
     """Registers Project Tracker as a product and its sign-in client. No people, companies or subscriptions are created."""
     with SessionLocal() as db:
@@ -206,6 +234,9 @@ def bootstrap(_):
     if url:
         _register_tracker(url)
         print("Project Tracker registered for", url)
+    raw = os.environ.get("REGISTER_PRODUCT_JSON", "").strip()
+    if raw:
+        print("Product registered from the environment:", register_product_from_env(raw))
     # One-time maintenance, switched on by setting BOTH variables in the environment (then it runs once per id, however often the app restarts):
     #   APP_MAINTENANCE=reset-and-seed-aadi-test   APP_MAINTENANCE_ID=<any new text>   APP_MAINTENANCE_CONFIRM=ERASE-ALL-DATA
     if os.environ.get("APP_MAINTENANCE") == "reset-and-seed-aadi-test" and os.environ.get("APP_MAINTENANCE_CONFIRM") == "ERASE-ALL-DATA" and os.environ.get("APP_MAINTENANCE_ID"):
