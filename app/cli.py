@@ -163,6 +163,52 @@ def register_product_from_env(raw: str) -> str:
     return spec["key"]
 
 
+def register_services_from_env(raw: str) -> list[str]:
+    """Registers shared services (kind "service"), one service client for a calling product and, optionally, active subscriptions for named companies, from one
+    JSON text (the REGISTER_SERVICES_JSON variable). Idempotent; a client secret is set only when the text carries one. No people or companies are created.
+    {"services": [{"key": "email", "name": "Email", "description": "..."}],
+     "client": {"client_id": "employees-svc", "name": "Employee Management", "product_key": "employees", "client_secret": "...",
+                "audiences": ["email", "document"], "scopes": ["email:send", "document:write", "document:read"]},
+     "subscribe": ["aadi-test"]}   (company slugs that get an active subscription to every listed service)"""
+    import json
+
+    spec = json.loads(raw)
+    services = spec.get("services") or []
+    if not services or not all(x.get("key") and x.get("name") for x in services):
+        raise ValueError("REGISTER_SERVICES_JSON needs services with key and name")
+    client = spec.get("client")
+    if client and not (client.get("client_id") and client.get("product_key") and client.get("audiences") and client.get("scopes")):
+        raise ValueError("REGISTER_SERVICES_JSON client needs client_id, product_key, audiences and scopes")
+    with SessionLocal() as db:
+        for x in services:
+            p = db.get(m.Product, x["key"]) or m.Product(key=x["key"], name=x["name"])
+            if p.kind != "service" and db.get(m.Product, x["key"]) is not None:
+                raise ValueError(f"{x['key']} already exists and is not a service")
+            p.name, p.description, p.kind, p.active = x["name"], x.get("description", ""), "service", True
+            db.merge(p)
+        db.flush()
+        if client:
+            if not db.get(m.Product, client["product_key"]):
+                raise ValueError(f"unknown calling product {client['product_key']}")
+            c = db.get(m.ServiceClient, client["client_id"]) or m.ServiceClient(client_id=client["client_id"], name=client.get("name") or client["client_id"],
+                                                                            product_key=client["product_key"], secret_hash="")
+            c.product_key, c.audiences, c.scopes, c.active = client["product_key"], list(client["audiences"]), list(client["scopes"]), True
+            if client.get("client_secret"):
+                c.secret_hash = hash_token(client["client_secret"])
+            if not c.secret_hash:
+                raise ValueError("a new service client needs a client_secret")
+            db.merge(c)
+        for slug in spec.get("subscribe") or []:
+            t = db.execute(select(m.Tenant).where(m.Tenant.slug == slug)).scalar_one_or_none()
+            if t is None:
+                continue
+            for x in services:
+                if not db.execute(select(m.Subscription).where(m.Subscription.tenant_id == t.id, m.Subscription.product_key == x["key"])).scalar_one_or_none():
+                    db.add(m.Subscription(tenant_id=t.id, product_key=x["key"], status="active"))
+        db.commit()
+    return [x["key"] for x in services]
+
+
 def _register_tracker(url: str):
     """Registers Project Tracker as a product and its sign-in client. No people, companies or subscriptions are created."""
     with SessionLocal() as db:
@@ -237,6 +283,9 @@ def bootstrap(_):
     raw = os.environ.get("REGISTER_PRODUCT_JSON", "").strip()
     if raw:
         print("Product registered from the environment:", register_product_from_env(raw))
+    raw = os.environ.get("REGISTER_SERVICES_JSON", "").strip()
+    if raw:
+        print("Services registered from the environment:", register_services_from_env(raw))
     # One-time maintenance, switched on by setting BOTH variables in the environment (then it runs once per id, however often the app restarts):
     #   APP_MAINTENANCE=reset-and-seed-aadi-test   APP_MAINTENANCE_ID=<any new text>   APP_MAINTENANCE_CONFIRM=ERASE-ALL-DATA
     if os.environ.get("APP_MAINTENANCE") == "reset-and-seed-aadi-test" and os.environ.get("APP_MAINTENANCE_CONFIRM") == "ERASE-ALL-DATA" and os.environ.get("APP_MAINTENANCE_ID"):

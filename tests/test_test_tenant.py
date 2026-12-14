@@ -110,3 +110,31 @@ def test_registering_from_the_environment_refuses_an_incomplete_text(db):
 
     with pytest.raises(ValueError):
         cli.register_product_from_env(json.dumps({"key": "x", "name": "X"}))
+
+
+def test_shared_services_a_client_and_subscriptions_can_be_registered_from_the_environment(db):
+    import json
+
+    import pytest
+
+    from app import cli
+
+    tt.seed(db)
+    db.add(m.Product(key="employees", name="Employee Management", active=True))
+    db.commit()
+    spec = {"services": [{"key": "email", "name": "Email"}, {"key": "document", "name": "Document"}],
+            "client": {"client_id": "employees-svc", "name": "Employee Management", "product_key": "employees", "client_secret": "s-1",
+                       "audiences": ["email", "document"], "scopes": ["email:send", "document:write", "document:read"]},
+            "subscribe": ["aadi-test", "no-such-company"]}
+    assert cli.register_services_from_env(json.dumps(spec)) == ["email", "document"]
+    cli.register_services_from_env(json.dumps({**spec, "client": {k: v for k, v in spec["client"].items() if k != "client_secret"}}))  # again: secret kept, nothing duplicated
+    db.expire_all()
+    assert db.get(m.Product, "email").kind == "service" and db.get(m.Product, "document").active
+    c = db.get(m.ServiceClient, "employees-svc")
+    assert c.secret_hash and c.audiences == ["email", "document"] and "email:send" in c.scopes
+    tenant = db.query(m.Tenant).filter_by(slug="aadi-test").one()
+    assert db.query(m.Subscription).filter(m.Subscription.tenant_id == tenant.id, m.Subscription.product_key.in_(["email", "document"])).count() == 2
+    with pytest.raises(ValueError):
+        cli.register_services_from_env(json.dumps({"services": [{"key": "employees", "name": "X"}]}))  # would turn a product into a service
+    with pytest.raises(ValueError):
+        cli.register_services_from_env(json.dumps({"services": []}))
