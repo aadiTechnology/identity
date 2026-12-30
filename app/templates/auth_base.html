@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{# Shared look of the sign-in, forgot and set-password pages: logo above a centred heading. #}
+{% block head %}
+<style>
+main{padding:36px 32px 30px;border-radius:16px;box-shadow:0 12px 32px rgba(22,32,46,.08)}
+.brand{display:block;width:176px;height:auto;margin:0 auto 22px}
+.intro{text-align:center;margin-bottom:22px}
+.intro h1{font-size:24px;line-height:1.25;margin-bottom:4px}
+.intro p{margin:0}
+.signin label{font-weight:500;color:var(--fg);margin:16px 0 6px}
+.signin input{padding:12px 13px;border-radius:9px}
+.signin button,.btn{margin-top:22px;padding:13px;border-radius:9px}
+.signin button:hover,.btn:hover{filter:brightness(.94)}
+.forgot{text-align:center;margin:18px 0 0;font-size:14px}
+@media (max-width:400px){main{padding:28px 20px 24px}}
+@media (prefers-color-scheme:dark){
+main{box-shadow:none}
+.brand{width:208px;padding:14px 16px;background:#fff;border-radius:12px}
+.signin button,.btn{color:#0F1520}
+}
+</style>
+{% endblock %}
+{% block logo %}<img class="brand" src="/static/aadi-technology-logo.png" width="550" height="347" alt="Aadi Technology">{% endblock %}

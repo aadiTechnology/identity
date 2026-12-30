@@ -25,10 +25,11 @@ a{color:var(--brand)}
 h2{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:18px 0 0}
 .foot{margin-top:18px;font-size:13px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 </style>
+{% block head %}{% endblock %}
 </head>
 <body>
 <main>
-<div class="logo" aria-hidden="true">A</div>
+{% block logo %}<div class="logo" aria-hidden="true">A</div>{% endblock %}
 {% block body %}{% endblock %}
 </main>
 </body>

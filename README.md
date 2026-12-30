@@ -20,6 +20,7 @@ Extracted from Project Tracker (sprint plan: `ProjectTracking/docs/Identity_Plat
 |---|---|
 | `GET /` | Product hub (applies the redirect rule) |
 | `GET /login`, `POST /login`, `POST /logout` | Sign in / out |
+| `GET /testlogin` | The sign-in page plus one-click sign-in as the Aadi-Test people; 404 unless `TEST_LOGINS_ENABLED=true` |
 | `GET/POST /forgot`, `/reset` | Password reset and first-time password (invitations) |
 | `GET /authorize`, `POST /token`, `GET /userinfo` | OIDC |
 | `GET /.well-known/openid-configuration`, `/.well-known/jwks.json` | Discovery and signing keys |

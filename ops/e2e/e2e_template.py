@@ -4,6 +4,7 @@ stops a suspended person on their next request because Identity's event reached 
   python e2e_template.py prepare   (Identity's venv)   registers the product 'template-demo', its client, a service client, a plan and the webhook
   python e2e_template.py run       (Playwright venv)   drives a real browser and prints a transcript; exit 1 on any failed step
 The template itself is started by the caller on port 8400 (see start_template() in record_p2s6.py)."""
+import re
 import sys
 import time
 from pathlib import Path
@@ -77,7 +78,8 @@ def run():
         def sign_in(page, first):
             page.goto(f"{APP}/")
             page.click("#signin")
-            page.wait_for_selector(".testbtn")
+            page.wait_for_url(re.compile(rf"^{re.escape(ID)}/login(\?|$)"))
+            page.goto(page.url.replace("/login", "/testlogin", 1))  # the test people live there; next= is kept
             page.click(f".testbtn:has-text('{first}')")
             page.wait_for_load_state("networkidle")
 
@@ -95,7 +97,7 @@ def run():
         check("...and no session was created", d.request.get(f"{APP}/api/me").status == 401)
 
         # the company administrator suspends Gayatri in Identity; Identity's event must reach the product
-        s.goto(f"{ID}/login")
+        s.goto(f"{ID}/testlogin")
         s.click(".testbtn:has-text('Prajakta')")
         s.wait_for_load_state("networkidle")
         s.goto(f"{ID}/company")

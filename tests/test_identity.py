@@ -2,6 +2,7 @@ from datetime import timedelta
 from urllib.parse import parse_qs, urlparse
 
 import jwt
+import pytest
 
 from app import models as m
 from app.security import hash_password, jwks, verify_password
@@ -360,3 +361,50 @@ def test_only_the_chosen_companies_and_their_people_are_imported(db):
     db.commit()
     assert [u.email for u in db.query(m.User)] == ["a@real.com"]  # the demo company and its known-password people stayed behind
     assert [t.slug for t in db.query(m.Tenant)] == ["real"]
+
+
+# ---- password policy and sign-in page ----
+POLICY = "Use at least 8 characters with upper and lower case letters and a number."
+
+
+@pytest.mark.parametrize("password, accepted", [
+    ("Abcdefg1", True),  # exactly 8
+    ("Abcdef1", False),  # 7
+    ("abcdefg1", False),  # no upper case
+    ("ABCDEFG1", False),  # no lower case
+    ("Abcdefgh", False),  # no number
+])
+def test_password_policy(password, accepted):
+    from app.security import check_password_strength
+    assert check_password_strength(password) == (None if accepted else POLICY)
+
+
+def test_set_password_page_states_the_policy(client, db):
+    from app.security import new_token
+    u = m.User(email="new@example.com", name="New", password_hash="", status="invited")
+    db.add(u)
+    db.flush()
+    token, h = new_token()
+    db.add(m.AuthToken(user_id=u.id, purpose="invite", token_hash=h, expires_at=m.now() + timedelta(hours=1)))
+    db.commit()
+    page = client.get("/reset", params={"token": token}).text
+    assert POLICY in page
+    assert_logo_above(page, "Set your password")
+    weak = client.post("/reset", data={"token": token, "password": "ABCDEFG1", "csrf": client.cookies.get("id_csrf")})
+    assert weak.status_code == 422 and POLICY in weak.text
+    ok = client.post("/reset", data={"token": token, "password": "Abcdefg1", "csrf": client.cookies.get("id_csrf")})
+    assert ok.status_code == 200 and "Password saved" in ok.text
+
+
+def assert_logo_above(page, heading):
+    assert 'alt="Aadi Technology"' in page
+    assert page.index("/static/aadi-technology-logo.png") < page.index(f"<h1>{heading}</h1>")
+
+
+def test_login_and_forgot_pages_show_the_logo_above_the_heading(client):
+    assert_logo_above(client.get("/login").text, "Sign in")
+    assert_logo_above(client.get("/forgot").text, "Reset your password")
+    sent = client.post("/forgot", data={"email": "ghost@example.com", "csrf": client.cookies.get("id_csrf")})
+    assert_logo_above(sent.text, "Reset your password")
+    logo = client.get("/static/aadi-technology-logo.png")
+    assert logo.status_code == 200 and logo.headers["content-type"] == "image/png"

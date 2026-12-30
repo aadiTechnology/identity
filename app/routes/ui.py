@@ -1,7 +1,7 @@
 """Browser-facing pages: sign in, product hub, password reset, sign out."""
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -70,13 +70,21 @@ def hub(request: Request, db: Session = Depends(get_db)):
 def login_page(request: Request, next: str = "/", db: Session = Depends(get_db)):
     if current(request, db):
         return RedirectResponse(safe_next(next), 303)
-    return render(request, "login.html", {"next": safe_next(next), **test_accounts(db)})
+    return render(request, "login.html", {"next": safe_next(next)})
+
+
+@router.get("/testlogin")
+def test_login_page(request: Request, next: str = "/", db: Session = Depends(get_db)):
+    """The sign-in page plus the Aadi-Test people. Does not exist unless TEST_LOGINS_ENABLED is on."""
+    if not get_settings().test_logins_enabled:
+        raise HTTPException(404)
+    if current(request, db):
+        return RedirectResponse(safe_next(next), 303)
+    return render(request, "testlogin.html", {"next": safe_next(next), **test_accounts(db)})
 
 
 def test_accounts(db: Session) -> dict:
-    """The Aadi-Test people for the sign-in page, only when TEST_LOGINS_ENABLED is on and the company exists."""
-    if not get_settings().test_logins_enabled:
-        return {}
+    """The Aadi-Test people for the test sign-in page, when the company exists."""
     from .. import test_tenant
 
     if db.get(m.Tenant, test_tenant.TENANT_ID) is None:

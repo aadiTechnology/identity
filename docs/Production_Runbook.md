@@ -30,7 +30,7 @@ If a production start has an unsafe value the service stops with a message listi
 
 ## 3. First day on the real instance (one time)
 
-1. Open the `aadi-identity` resource in Coolify, **Terminal**, and run `python -m app.cli create-admin --email you@company.com --name "Your Name"`. Choose the password at the prompt (10+ characters, mixed case, a number).
+1. Open the `aadi-identity` resource in Coolify, **Terminal**, and run `python -m app.cli create-admin --email you@company.com --name "Your Name"`. Choose the password at the prompt (8+ characters, mixed case, a number).
 2. Sign in at `/login`, open `/admin`. Add each customer company with its owner's email and tick the products. The owner receives an invitation to set a password.
 3. The owner (a company administrator) manages their own people at `/company`.
 4. Confirm the status panel on `/admin` shows database `ok`, 0 failed events, one published signing key.

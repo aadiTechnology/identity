@@ -12,7 +12,7 @@ Each project has its own database in its own container (ports 15440 Identity, 15
 
 ## The Aadi-Test company: logins you do not have to remember
 
-One fictional company, **Aadi-Test**, with 15 people. **Every person signs in with the password `AadiTest@2026`.** The Identity sign-in page and the Project Tracker sign-in page list them under the form (click a name). Academic in development mode needs no sign-in (you act as the Aadi-Test administrator).
+One fictional company, **Aadi-Test**, with 15 people. **Every person signs in with the password `AadiTest@2026`.** The Identity test sign-in page (`/testlogin`) and the Project Tracker sign-in page list them under the form (click a name). Academic in development mode needs no sign-in (you act as the Aadi-Test administrator).
 
 The people, departments, salaries, projects, tags, costs, revenue and allocations of **Project Tracker** come from `ProjectTracking\docs\Aadi Technology Matrix_V4.xlsx` (sheet BusinessView). To change them, edit the workbook and run `python backend\tools\build_matrix_seed.py` in `ProjectTracking`, then `setup.bat` again (or `python -m app.seed_aadi_test --reset`).
 

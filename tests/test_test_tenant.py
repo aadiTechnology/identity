@@ -1,4 +1,4 @@
-"""The Aadi-Test company: seed, wipe, one-time maintenance and the sign-in page list."""
+"""The Aadi-Test company: seed, wipe, one-time maintenance and the test sign-in page."""
 import os
 
 from sqlalchemy import select
@@ -52,14 +52,30 @@ def test_maintenance_runs_once_per_id(db):
     assert tt.maintenance_once(db, "run-2")["seeded"]["new_people"] == 15
 
 
-def test_sign_in_page_lists_the_people_only_when_switched_on(client, db, monkeypatch):
+def test_the_test_page_does_not_exist_when_switched_off(client, db, monkeypatch):
     products(db)
     tt.seed(db)
-    assert "Aadi-Test" not in client.get("/login").text
+    monkeypatch.setenv("TEST_LOGINS_ENABLED", "false")
+    get_settings.cache_clear()
+    try:
+        r = client.get("/testlogin")
+        assert r.status_code == 404 and tt.PASSWORD not in r.text
+    finally:
+        monkeypatch.delenv("TEST_LOGINS_ENABLED")
+        get_settings.cache_clear()
+
+
+def test_only_the_test_page_lists_the_people(client, db, monkeypatch):
+    products(db)
+    tt.seed(db)
     monkeypatch.setenv("TEST_LOGINS_ENABLED", "true")
     get_settings.cache_clear()
     try:
-        page = client.get("/login").text
+        plain = client.get("/login").text
+        assert "Aadi-Test" not in plain and tt.PASSWORD not in plain and "Forgot password?" in plain
+        assert client.get("/testlogin", params={"next": "/company"}).text.count('name="next" value="/company"') == 16  # the form and every person
+        page = client.get("/testlogin").text
+        assert "<h1>Sign in</h1>" in page and "Forgot password?" in page  # same page as /login
         assert "Test company: Aadi-Test" in page and tt.PASSWORD in page and "prajakta@aadi-test.example.com" in page
         assert page.count('class="testrow"') == 15
         r = client.post("/login", data={"email": "prajakta@aadi-test.example.com", "password": tt.PASSWORD, "next": "/", "csrf": client.cookies.get("id_csrf")})
@@ -73,7 +89,8 @@ def test_the_list_needs_the_company_to_exist(client, monkeypatch):
     monkeypatch.setenv("TEST_LOGINS_ENABLED", "true")
     get_settings.cache_clear()
     try:
-        assert "Test company" not in client.get("/login").text
+        r = client.get("/testlogin")
+        assert r.status_code == 200 and "Test company" not in r.text
     finally:
         monkeypatch.delenv("TEST_LOGINS_ENABLED")
         get_settings.cache_clear()

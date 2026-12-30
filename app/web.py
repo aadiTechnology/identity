@@ -7,8 +7,10 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from .config import get_settings
+from .security import PASSWORD_POLICY
 
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
+templates.env.globals["password_policy"] = PASSWORD_POLICY
 SESSION_COOKIE = "id_session"
 CSRF_COOKIE = "id_csrf"
 

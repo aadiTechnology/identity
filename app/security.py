@@ -50,9 +50,12 @@ def burn_time():
         pass
 
 
+PASSWORD_POLICY = "Use at least 8 characters with upper and lower case letters and a number."
+
+
 def check_password_strength(p: str) -> str | None:
-    if len(p) < 10 or p.lower() == p or not any(c.isdigit() for c in p):
-        return "Use at least 10 characters with upper and lower case letters and a number."
+    if len(p) < 8 or p.lower() == p or p.upper() == p or not any(c.isdigit() for c in p):
+        return PASSWORD_POLICY
     return None
 
 
