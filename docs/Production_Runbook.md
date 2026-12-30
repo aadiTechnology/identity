@@ -6,7 +6,7 @@ For the people who run Identity. Everything here was exercised except where mark
 
 | | Real | Demo |
 |---|---|---|
-| Address | `https://id.aadiprojecttracker.aaditechnology.com` | `https://id-demo.aadiprojecttracker.aaditechnology.com` |
+| Address | `https://login.aaditechnology.com` | `https://id-demo.aadiprojecttracker.aaditechnology.com` |
 | Coolify resource | `aadi-identity` | `aadi-identity-demo` |
 | Mode | `APP_ENV=production` (refuses unsafe settings) | `APP_ENV=demo` (fictional data, demo pages, no real mail) |
 | Database | its own PostgreSQL volume | its own PostgreSQL volume |
@@ -40,7 +40,7 @@ If a production start has an unsafe value the service stops with a message listi
 Do this for **one company first**.
 
 1. **Identity side:** on the real instance, set `TRACKER_URL=https://<tracker address>` and a new random `TRACKER_WEBHOOK_SECRET` in Coolify and redeploy. This registers the Project Tracker product, its sign-in client and event delivery.
-2. **Project Tracker side:** set `AUTH_MODE=both`, `IDENTITY_ISSUER=https://id.aadiprojecttracker.aaditechnology.com`, `IDENTITY_CLIENT_ID=tracker-web`, `IDENTITY_WEBHOOK_SECRET=<the same secret>`, `IDENTITY_RECONCILE_HOURS=24`, and redeploy. People can still use the old password form.
+2. **Project Tracker side:** set `AUTH_MODE=both`, `IDENTITY_ISSUER=https://login.aaditechnology.com`, `IDENTITY_CLIENT_ID=tracker-web`, `IDENTITY_WEBHOOK_SECRET=<the same secret>`, `IDENTITY_RECONCILE_HOURS=24`, and redeploy. People can still use the old password form.
 3. **People:** take a read-only copy of the Project Tracker database and run `python -m app.cli import-tracker --source-url <read-only url> --dry-run`, read the report (users, companies, memberships, skipped lines), then run it without `--dry-run`. It keeps existing passwords. Or add people by hand at `/admin` and `/company`. Match is by email; a person is linked on their first Aadi sign-in.
 4. **Check with the pilot company:** each person signs in with the Aadi button; roles and screens are unchanged; suspend a test person at `/company` and confirm Project Tracker refuses them within seconds; reactivate.
 5. **Everyone:** repeat for the other companies. Keep `both` for at least one full release cycle. Move to `platform` (Aadi sign-in only; old password endpoints switch off) only when nobody still needs the old form. Platform administrators of Project Tracker keep using the old form.
@@ -132,7 +132,7 @@ To restore production: take the newest `a-*.gz` from the server, `gunzip -c a-..
 
 | Application | Repository | Deploys from | Public address | CI |
 |---|---|---|---|---|
-| Identity (+ demo) | aadiTechnology/identity | main | id.aadiprojecttracker.aaditechnology.com | .github/workflows/ci.yml |
+| Identity (+ demo) | aadiTechnology/identity | main | login.aaditechnology.com | .github/workflows/ci.yml |
 | Project Tracker | aadiTechnology/aadiprojecttracker | main (was identity-export; same commit 085bdb6 on 2026-11-14) | aadiprojecttracker.aaditechnology.com | yes |
 | Academics | aadiTechnology/acedemicvideocreation | main | academics.aaditechnology.com | yes |
 | Video Engine | aadiTechnology/ScriptToVideo | main | none (internal) | yes (service tests) |

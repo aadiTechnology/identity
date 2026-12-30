@@ -5,7 +5,7 @@ import time
 import urllib.request
 
 CHECKS = [
-    ("Identity ready", "https://id.aadiprojecttracker.aaditechnology.com/health/ready"),
+    ("Identity ready", "https://login.aaditechnology.com/health/ready"),
     ("Project Tracker", "https://aadiprojecttracker.aaditechnology.com/api/health"),
     ("Academics", "https://academics.aaditechnology.com/health"),
     ("Project CRM", "https://crm.aaditechnology.com/api/v1/health"),

@@ -1,6 +1,6 @@
 # Aadi Identity
 
-Common sign-in for all Aadi products. One account, many companies, many products. Hosted at **https://id.aadiprojecttracker.aaditechnology.com**.
+Common sign-in for all Aadi products. One account, many companies, many products. Hosted at **https://login.aaditechnology.com**.
 
 Extracted from Project Tracker (sprint plan: `ProjectTracking/docs/Identity_Platform_Extraction_Sprint_Plan.md`). Project Tracker keeps its own database, roles and permissions; this service answers *who you are*, *which companies you belong to* and *which products they bought*.
 
@@ -74,7 +74,7 @@ Idempotent, never deletes, carries password hashes, and creates a Tracker subscr
 
 ## Deploy (Coolify)
 
-Create a Docker Compose resource from this repository using `docker-compose.coolify.yml`, set the app service domain to `https://id.aadiprojecttracker.aaditechnology.com` (port 8000) and fill the variables from `.env.coolify.example`. Migrations run when the container starts. Create the first administrator once: `docker exec -it <container> python -m app.cli create-admin --email ...` (password read from a prompt, or `IDENTITY_ADMIN_PASSWORD`).
+Create a Docker Compose resource from this repository using `docker-compose.coolify.yml`, set the app service domain to `https://login.aaditechnology.com` (port 8000) and fill the variables from `.env.coolify.example`. Migrations run when the container starts. Create the first administrator once: `docker exec -it <container> python -m app.cli create-admin --email ...` (password read from a prompt, or `IDENTITY_ADMIN_PASSWORD`).
 
 ## Decisions in force
 

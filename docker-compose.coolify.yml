@@ -1,6 +1,6 @@
 # The postgres service also joins the network aadi-data (alias aadi-postgres) so Academic and the Video Engine can reach their own
 # databases on this server. Not published on any host port. Identity's own database stays closed to those roles (see docs).
-# Coolify "Docker Compose" resource. Set the domain of the app service to https://id.aadiprojecttracker.aaditechnology.com (port 8000).
+# Coolify "Docker Compose" resource. Set the domain of the app service to https://login.aaditechnology.com (port 8000).
 services:
   app:
     build:
@@ -18,7 +18,7 @@ services:
       - REGISTER_PRODUCT_JSON=${REGISTER_PRODUCT_JSON:-}
       - REGISTER_SERVICES_JSON=${REGISTER_SERVICES_JSON:-}
       - TRACKER_WEBHOOK_SECRET=${TRACKER_WEBHOOK_SECRET:-}
-      - ISSUER=${ISSUER:-https://id.aadiprojecttracker.aaditechnology.com}
+      - ISSUER=${ISSUER:-https://login.aaditechnology.com}
       - COOKIE_SECURE=true
       - DATABASE_URL=postgresql+psycopg://identity:${POSTGRES_PASSWORD}@postgres:5432/identity
       - SIGNING_KEY_PEM=${SIGNING_KEY_PEM:-}

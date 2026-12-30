@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     app_env: str = "production"  # production | demo | test
-    issuer: str = "https://id.aadiprojecttracker.aaditechnology.com"
+    issuer: str = "https://login.aaditechnology.com"
     database_url: str = "postgresql+psycopg://identity:identity@localhost:15440/identity"
     # Optional PEM private key. When empty, a key is generated once and stored in the database (rotatable).
     signing_key_pem: str = ""

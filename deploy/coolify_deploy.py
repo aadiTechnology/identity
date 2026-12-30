@@ -33,7 +33,7 @@ if "--from-env" in sys.argv:
         if k in src and not env.get(k):
             env[k] = src[k]
 env.setdefault("POSTGRES_PASSWORD", secrets.token_urlsafe(24))
-env.setdefault("ISSUER", "https://id-demo.aadiprojecttracker.aaditechnology.com" if DEMO else "https://id.aadiprojecttracker.aaditechnology.com")
+env.setdefault("ISSUER", "https://id-demo.aadiprojecttracker.aaditechnology.com" if DEMO else "https://login.aaditechnology.com")
 if DEMO:
     env.update({"APP_ENV": "demo", "APP_SEED_DEMO": "true", "EMAIL_BACKEND": "file"})  # demo never sends real e-mail
     for k in [k for k in env if k.startswith("SMTP_")]:
