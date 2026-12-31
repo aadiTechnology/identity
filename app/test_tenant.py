@@ -69,7 +69,7 @@ def seed(db: Session) -> dict:
         else:
             mem.status, mem.is_admin = "active", first == "prajakta"
     subs = []
-    for key in ("tracker", "academics", "video-engine"):
+    for key in ("tracker", "academics", "video-engine", "employees"):
         if db.get(m.Product, key) is None:
             continue  # a product that is not registered here yet (for example on a fresh laptop before its first start)
         s = db.execute(select(m.Subscription).where(m.Subscription.tenant_id == t.id, m.Subscription.product_key == key)).scalar_one_or_none()
