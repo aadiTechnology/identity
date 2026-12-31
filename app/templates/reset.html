@@ -8,5 +8,13 @@
 <form class="signin" method="post" action="/reset"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="token" value="{{ token }}">
 <label for="password">New password</label><input id="password" name="password" type="password" autocomplete="new-password" required autofocus>
 <p class="muted" style="margin-top:6px;font-size:13px">{{ password_policy }}</p>
+<ul class="rules" aria-live="polite">
+<li data-rule="len">&bull; At least 8 characters</li>
+<li data-rule="lower">&bull; A lower case letter</li>
+<li data-rule="upper">&bull; An upper case letter</li>
+<li data-rule="digit">&bull; A number</li>
+</ul>
 <button type="submit">Save password</button></form>
+<style>.rules{list-style:none;margin:8px 0 0;padding:0;font-size:13px;color:var(--muted)}.rules li.met{color:#1B7F3B}.signin button:disabled{opacity:.5;cursor:not-allowed}</style>
+<script src="/static/reset.js" defer></script>
 {% endblock %}
