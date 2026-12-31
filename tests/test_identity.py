@@ -389,6 +389,8 @@ def test_set_password_page_states_the_policy(client, db):
     db.commit()
     page = client.get("/reset", params={"token": token}).text
     assert POLICY in page
+    assert 'data-rule="len"' in page and "/static/reset.js" in page  # live rule checklist
+    assert client.get("/static/reset.js").status_code == 200
     assert_logo_above(page, "Set your password")
     weak = client.post("/reset", data={"token": token, "password": "ABCDEFG1", "csrf": client.cookies.get("id_csrf")})
     assert weak.status_code == 422 and POLICY in weak.text
