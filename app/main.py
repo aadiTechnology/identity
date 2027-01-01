@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import get_settings
 from .db import SessionLocal, engine
 from . import events
-from .routes import admin, company, entitlements, oidc, products, sync, ui
+from .routes import admin, company, entitlements, mobile, oidc, products, sync, ui
 from .security import ensure_signing_key
 
 
@@ -62,6 +62,7 @@ async def security_headers(request, call_next):
 app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
 app.include_router(ui.router)
 app.include_router(oidc.router)
+app.include_router(mobile.router)
 app.include_router(admin.router)
 app.include_router(company.router)
 app.include_router(sync.router)

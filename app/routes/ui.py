@@ -93,19 +93,14 @@ def test_accounts(db: Session) -> dict:
             "test_password": test_tenant.PASSWORD}
 
 
-@router.post("/login")
-def login(request: Request, email: str = Form(""), password: str = Form(""), next: str = Form("/"),
-          csrf: str = Form(""), db: Session = Depends(get_db)):
+def authenticate(db: Session, email: str, password: str) -> m.User | None:
+    """Checks an email and password, counting failures and locking the account after too many. Returns the person, or None without saying why.
+    The one place passwords are checked: the sign-in page and the mobile app's sign-in both use it."""
     cfg = get_settings()
-    bad = lambda status=401: render(request, "login.html", {"error": "Email or password is incorrect.", "email": email, "next": safe_next(next)}, status)
-    if not csrf_ok(request, csrf):
-        return render(request, "login.html", {"error": "Your page expired. Please try again.", "next": safe_next(next)}, 400)
-    if _rate_limited(request.client.host if request.client else "?"):
-        return render(request, "login.html", {"error": "Too many attempts. Wait a minute and try again.", "next": safe_next(next)}, 429)
     u = db.execute(select(m.User).where(m.User.email == email.strip().lower())).scalar_one_or_none()
     if not u:
         burn_time()
-        return bad()
+        return None
     now = m.now()
     locked = m.aware(u.locked_until) and m.aware(u.locked_until) > now
     ok, rehash = verify_password(password, u.password_hash) if not locked else (False, False)
@@ -116,10 +111,25 @@ def login(request: Request, email: str = Form(""), password: str = Form(""), nex
                 u.locked_until, u.failed_logins = now + timedelta(minutes=cfg.lock_minutes), 0
                 service.audit(db, "auth.locked", u.id)
             db.commit()
-        return bad()
+        return None
     u.failed_logins, u.locked_until = 0, None
     if rehash:
         u.password_hash = hash_password(password)
+    return u
+
+
+@router.post("/login")
+def login(request: Request, email: str = Form(""), password: str = Form(""), next: str = Form("/"),
+          csrf: str = Form(""), db: Session = Depends(get_db)):
+    cfg = get_settings()
+    bad = lambda status=401: render(request, "login.html", {"error": "Email or password is incorrect.", "email": email, "next": safe_next(next)}, status)
+    if not csrf_ok(request, csrf):
+        return render(request, "login.html", {"error": "Your page expired. Please try again.", "next": safe_next(next)}, 400)
+    if _rate_limited(request.client.host if request.client else "?"):
+        return render(request, "login.html", {"error": "Too many attempts. Wait a minute and try again.", "next": safe_next(next)}, 429)
+    u = authenticate(db, email, password)
+    if not u:
+        return bad()
     tok, _ = service.create_session(db, u)
     service.audit(db, "auth.login", u.id)
     db.commit()
