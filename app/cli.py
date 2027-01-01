@@ -163,6 +163,30 @@ def register_product_from_env(raw: str) -> str:
     return spec["key"]
 
 
+def register_mobile_clients_from_env(raw: str) -> list[str]:
+    """Registers the mobile app's public sign-in clients from one JSON text (the REGISTER_MOBILE_CLIENTS_JSON variable):
+    [{"client_id": "employees-mobile", "product_key": "employees"}]. Idempotent; the product must already exist. A client has no secret and one
+    return address, the app's own, so it can only be used by the mobile sign-in endpoint."""
+    import json
+    from .routes.mobile import NATIVE_REDIRECT
+
+    items = json.loads(raw)
+    done = []
+    with SessionLocal() as db:
+        for it in items:
+            if not it.get("client_id") or not it.get("product_key"):
+                raise ValueError("REGISTER_MOBILE_CLIENTS_JSON needs client_id and product_key")
+            p = db.get(m.Product, it["product_key"])
+            if p is None:
+                raise ValueError(f"unknown product {it['product_key']}")
+            c = db.get(m.OAuthClient, it["client_id"]) or m.OAuthClient(client_id=it["client_id"], product_key=p.key, name=p.name + " (mobile app)")
+            c.product_key, c.active, c.redirect_uris, c.post_logout_redirect_uris, c.secret_hash = p.key, True, [NATIVE_REDIRECT], [], ""
+            db.merge(c)
+            done.append(it["client_id"])
+        db.commit()
+    return done
+
+
 def register_services_from_env(raw: str) -> list[str]:
     """Registers shared services (kind "service"), one service client for a calling product and, optionally, active subscriptions for named companies, from one
     JSON text (the REGISTER_SERVICES_JSON variable). Idempotent; a client secret is set only when the text carries one. No people or companies are created.
@@ -283,6 +307,9 @@ def bootstrap(_):
     raw = os.environ.get("REGISTER_PRODUCT_JSON", "").strip()
     if raw:
         print("Product registered from the environment:", register_product_from_env(raw))
+    raw = os.environ.get("REGISTER_MOBILE_CLIENTS_JSON", "").strip()
+    if raw:
+        print("Mobile clients registered from the environment:", register_mobile_clients_from_env(raw))
     raw = os.environ.get("REGISTER_SERVICES_JSON", "").strip()
     if raw:
         print("Services registered from the environment:", register_services_from_env(raw))
